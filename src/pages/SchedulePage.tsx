@@ -11,7 +11,7 @@ import { useMutation } from "../lib/useMutation";
 import { emptyCalendar, emptyTask } from "../lib/defaults";
 import { calendarOccursOn, shanghaiInput, shanghaiCivilDay, shanghaiToday } from "../lib/calendar";
 import { localDate } from "../lib/format";
-import { Button, Card, EmptyState, ErrorBanner, Field, Input, Modal, SectionHeader, Select, Textarea } from "../components/ui";
+import { Button, Card, EmptyState, ErrorBanner, Field, IconButton, Input, Modal, PageHeading, SectionHeader, Select, Textarea } from "../components/ui";
 
 type ViewMode = "day" | "week" | "month";
 
@@ -106,13 +106,20 @@ export function SchedulePage({ searchTarget }: { searchTarget?: SearchResult | n
   return <div className="page schedule-page">
     {error && <ErrorBanner message={error.message} recovery={error.recovery} onDismiss={() => setError(null)} />}
     {notice && <div className="notice-banner"><CircleCheck size={17} />{notice}<button onClick={() => setNotice(null)}>×</button></div>}
-    <div className="page-heading"><div><span className="eyebrow">PLAN WITH INTENTION</span><h1>日程计划</h1><p>把任务和时间放在同一张地图上，给真正重要的事留出空间。</p></div><div className="heading-actions"><Button variant="secondary" onClick={() => void importIcs()} title="从 .ics 文件读入日程"><ImportIcon size={16} />导入 ICS</Button><Button variant="secondary" onClick={() => void exportIcs()} title="将工作台日程写入 .ics 文件"><ExportIcon size={16} />导出 ICS</Button><Button onClick={() => setEventDraft(emptyCalendar())}><CalendarPlus size={16} />新建日程</Button></div></div>
-    <div className="schedule-toolbar">
-      <div className="date-navigation"><Button variant="ghost" size="sm" onClick={() => step(-1)}><ChevronLeft size={17} /></Button><button className="month-label" onClick={() => setCursor(shanghaiCivilDay())}>{view === "month" ? format(cursor, "yyyy年 M月", { locale: zhCN }) : format(cursor, "M月d日", { locale: zhCN })}</button><Button variant="ghost" size="sm" onClick={() => step(1)}><ChevronRight size={17} /></Button></div>
-      <div className="segmented">{(["day", "week", "month"] as ViewMode[]).map((mode) => <button className={view === mode ? "active" : ""} key={mode} onClick={() => setView(mode)}>{mode === "day" ? "日" : mode === "week" ? "周" : "月"}</button>)}</div>
-    </div>
+    <PageHeading title="日程计划" action={<><Button variant="secondary" onClick={() => void importIcs()} title="从 ICS 文件读入工作台"><ImportIcon size={16} />导入 ICS</Button><Button variant="secondary" onClick={() => void exportIcs()} title="将工作台日程保存为 ICS 文件"><ExportIcon size={16} />导出 ICS</Button><Button onClick={() => setEventDraft(emptyCalendar())}><CalendarPlus size={16} />新建日程</Button></>} />
     <div className="schedule-layout">
       <Card className="calendar-card">
+        <div className="schedule-toolbar">
+          <div className="date-navigation">
+            <IconButton label={view === "month" ? "上个月" : view === "week" ? "上一周" : "前一天"} onClick={() => step(-1)}><ChevronLeft size={17} /></IconButton>
+            <h2 className="month-label">{format(cursor, view === "month" ? "yyyy年 M月" : "M月d日", { locale: zhCN })}</h2>
+            <IconButton label={view === "month" ? "下个月" : view === "week" ? "下一周" : "后一天"} onClick={() => step(1)}><ChevronRight size={17} /></IconButton>
+          </div>
+          <div className="section-actions">
+            <Button variant="secondary" size="sm" onClick={() => setCursor(shanghaiCivilDay())}>今天</Button>
+            <div className="segmented" role="group" aria-label="日历视图">{(["day", "week", "month"] as ViewMode[]).map((mode) => <button className={view === mode ? "active" : ""} aria-pressed={view === mode} key={mode} onClick={() => setView(mode)}>{mode === "day" ? "日" : mode === "week" ? "周" : "月"}</button>)}</div>
+          </div>
+        </div>
         {view !== "day" && <div className={`calendar-weekdays ${view === "week" ? "week" : ""}`}>{["一", "二", "三", "四", "五", "六", "日"].map((day) => <span key={day}>周{day}</span>)}</div>}
         <div className={`calendar-grid calendar-view-${view}`}>
           {calendarDays.map((day) => {
@@ -130,10 +137,10 @@ export function SchedulePage({ searchTarget }: { searchTarget?: SearchResult | n
       </Card>
       <Card className="task-panel">
         <SectionHeader title="任务清单" description={`${tasks.filter((item) => item.status !== "done").length} 项待完成`} action={<Button size="sm" onClick={() => setTaskDraft(emptyTask())}><Plus size={15} />任务</Button>} />
-        <div className="segmented task-status-filter" aria-label="筛选任务状态">{(["pending", "done", "all"] as const).map((filter) => <button key={filter} className={taskFilter === filter ? "active" : ""} onClick={() => { setTaskFilter(filter); setTaskLimit(14); }}>{filter === "pending" ? "待办" : filter === "done" ? "已完成" : "全部"}</button>)}</div>
+        <div className="segmented task-status-filter" role="group" aria-label="筛选任务状态">{(["pending", "done", "all"] as const).map((filter) => <button key={filter} aria-pressed={taskFilter === filter} className={taskFilter === filter ? "active" : ""} onClick={() => { setTaskFilter(filter); setTaskLimit(14); }}>{filter === "pending" ? "待办" : filter === "done" ? "已完成" : "全部"}</button>)}</div>
         <div className="task-panel-list">{visibleTasks.slice(0, taskLimit).map((task) => <div key={task.id} className={`panel-task ${task.status === "done" ? "is-complete" : ""}`}><button className={`round-check ${task.status === "done" ? "checked" : ""}`} disabled={busy} onClick={() => void toggleTask(task)} aria-label={`${task.status === "done" ? "取消完成" : "完成任务"} ${task.title}`}>{task.status === "done" && <CircleCheck size={16} />}</button><button className="task-content" disabled={busy} onClick={() => setTaskDraft(task)}><strong className="task-title">{task.title}</strong><small>{task.dueDate ? localDate(task.dueDate, "M月d日") : "无截止日期"}</small></button><TaskPriority priority={task.priority} /><button className="subtle-delete task-delete" disabled={busy} title="删除任务" aria-label={`删除任务 ${task.title}`} onClick={() => void deleteTask(task)}><Trash2 size={16} /></button></div>)}</div>
         {visibleTasks.length > taskLimit && <Button variant="ghost" onClick={() => setTaskLimit((value) => value + 30)}>显示更多任务</Button>}
-        {!visibleTasks.length && <EmptyState compact title={taskFilter === "done" ? "还没有已完成任务" : "任务已清空"} detail="可以切换状态查看其他任务，或规划下一件事。" />}
+        {!visibleTasks.length && <EmptyState compact title={taskFilter === "done" ? "还没有已完成任务" : taskFilter === "pending" ? "当前没有待办" : "还没有任务"} detail={taskFilter === "done" ? "完成后的任务会显示在这里。" : "点击「任务」添加下一项行动。"} />}
       </Card>
     </div>
 

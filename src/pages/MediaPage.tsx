@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Archive, BarChart3, ChevronRight, FileText, Paperclip, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Archive, BarChart3, ChevronRight, Paperclip, Plus, Trash2 } from "lucide-react";
 import type { ContentItem, ContentMetricInput, SearchResult } from "../types";
 import { call, WorkbenchError } from "../lib/api";
 import { useSearchTarget } from "../lib/useSearchTarget";
@@ -9,7 +9,7 @@ import { useMutation } from "../lib/useMutation";
 import { emptyContent } from "../lib/defaults";
 import { shanghaiInput } from "../lib/calendar";
 import { localDate, number } from "../lib/format";
-import { Badge, Button, Card, ErrorBanner, Field, Input, Modal, SectionHeader, Select, Textarea } from "../components/ui";
+import { Badge, Button, Card, ErrorBanner, Field, IconButton, Input, Modal, PageHeading, SectionHeader, Select, Textarea } from "../components/ui";
 
 const stages: Array<{ id: ContentItem["status"]; label: string; tone: "neutral" | "blue" | "amber" | "green" }> = [
   { id: "idea", label: "灵感", tone: "neutral" }, { id: "planning", label: "待策划", tone: "blue" },
@@ -25,6 +25,7 @@ export function MediaPage({ searchTarget }: { searchTarget?: SearchResult | null
   const [metric, setMetric] = useState<ContentMetricInput | null>(null);
   const [error, setError] = useState<WorkbenchError | null>(null);
   const { busy, mutate } = useMutation(setError);
+  const boardRef = useRef<HTMLDivElement>(null);
   const load = useCallback(async () => { try { setItems(await call("list_content_items")); setError(null); } catch (value) { setError(value as WorkbenchError); } }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -39,19 +40,25 @@ export function MediaPage({ searchTarget }: { searchTarget?: SearchResult | null
 
   return <div className="page media-page">
     {error && <ErrorBanner message={error.message} recovery={error.recovery} onDismiss={() => setError(null)} />}
-    <div className="page-heading"><div><span className="eyebrow">CREATE · PUBLISH · LEARN</span><h1>自媒体管理</h1><p>让每个想法都有去处，让每次发布都留下可复用的经验。</p></div><Button onClick={() => setDraft(emptyContent())}><Plus size={16} />新增内容</Button></div>
+    <PageHeading title="自媒体管理" description="整理选题、查看发布排期和手工记录的指标。" action={<Button onClick={() => setDraft(emptyContent())}><Plus size={16} />新增内容</Button>} />
     <div className="media-summary-grid">
-      <Card><span>内容总数</span><strong>{items.filter((item) => item.status !== "archived").length}</strong><small>当前内容池</small></Card>
-      <Card><span>制作进行中</span><strong>{items.filter((item) => item.status === "creating").length}</strong><small>需要持续推进</small></Card>
-      <Card><span>等待发布</span><strong>{items.filter((item) => item.status === "ready").length}</strong><small>检查排期和素材</small></Card>
+      <Card><span>未归档内容</span><strong>{items.filter((item) => item.status !== "archived").length}</strong></Card>
+      <Card><span>制作中</span><strong>{items.filter((item) => item.status === "creating").length}</strong></Card>
+      <Card><span>待发布</span><strong>{items.filter((item) => item.status === "ready").length}</strong></Card>
       <Card><span>累计浏览</span><strong>{number(items.reduce((sum, item) => sum + item.views, 0), 0)}</strong><small>手动指标快照</small></Card>
     </div>
-    <section className="module-section media-pipeline"><SectionHeader eyebrow="WORKFLOW" title="内容流程" description="按阶段推进内容；横向滚动可查看完整流程。" /><div className="kanban-scroll"><div className="kanban-board">
+    <section className="module-section media-pipeline">
+      <SectionHeader title="内容流程" action={<Select className="select stage-jump" aria-label="定位阶段" value="" onChange={(event) => {
+        const board = boardRef.current;
+        const column = document.getElementById(`media-stage-${event.currentTarget.value}`);
+        if (board && column) board.scrollLeft += column.getBoundingClientRect().left - board.getBoundingClientRect().left;
+      }}><option value="">定位阶段</option>{stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</Select>} />
+      <div ref={boardRef} className="kanban-scroll" role="region" aria-label="内容流程看板，可横向滚动" tabIndex={0}><div className="kanban-board">
       {stages.map((stage) => {
         const stageItems = items.filter((item) => item.status === stage.id);
-        return <section className="kanban-column" key={stage.id}><header><div><Badge tone={stage.tone}>{stage.label}</Badge><span>{stageItems.length}</span></div>{stage.id === "idea" && <button onClick={() => setDraft(emptyContent())}><Plus size={16} /></button>}</header><div className="kanban-items">
-          {stageItems.map((item) => <Card className="content-card" key={item.id}><div className="content-card-head"><span className="platform-dot" /> <small>{item.platform} · {item.format}</small></div><button className="content-main" onClick={() => setDraft(item)}><h3>{item.title}</h3>{item.goal && <p>{item.goal}</p>}</button>{item.tags.length > 0 && <div className="tag-row">{item.tags.slice(0, 3).map((tag) => <span key={tag}>#{tag}</span>)}</div>}<div className="content-meta">{item.publishAt ? <span>{localDate(item.publishAt, "M月d日 HH:mm")}</span> : <span>未排期</span>}{item.assetPath && <button onClick={() => void call("open_saved_file", { path: item.assetPath! }).catch((value) => setError(value as WorkbenchError))} title="打开素材"><Paperclip size={14} /></button>}</div>{["published", "review"].includes(item.status) && <button className="metric-line" onClick={() => showMetrics(item)}><BarChart3 size={14} /> {number(item.views, 0)} 浏览 · {number(item.likes, 0)} 赞</button>}<footer><button onClick={() => setDraft(item)}><FileText size={14} />编辑</button>{!["review", "archived"].includes(item.status) && <button onClick={() => void move(item)}>推进 <ChevronRight size={14} /></button>}{item.status !== "archived" && <button onClick={() => void archiveItem(item)} aria-label="归档内容"><Archive size={14} />{item.status === "review" ? "完成复盘并归档" : null}</button>}<button className="danger" onClick={() => void remove(item)} aria-label="删除内容"><Trash2 size={14} /></button></footer></Card>)}
-          {stageItems.length === 0 && <div className="kanban-empty"><Sparkles size={18} /><span>暂无内容</span></div>}
+        return <section className="kanban-column" key={stage.id} id={`media-stage-${stage.id}`} aria-label={stage.label}><header><div><Badge tone={stage.tone}>{stage.label}</Badge><span>{stageItems.length}</span></div>{stage.id === "idea" && <IconButton className="lane-add" label="记录新灵感" onClick={() => setDraft(emptyContent())}><Plus size={15} /></IconButton>}</header><div className="kanban-items">
+          {stageItems.map((item) => <Card className="content-card" key={item.id}><div className="content-card-head"><small>{item.platform} · {item.format}</small></div><button className="content-main" onClick={() => setDraft(item)} title="编辑内容"><h3>{item.title}</h3>{item.goal && <p>{item.goal}</p>}</button>{item.tags.length > 0 && <div className="tag-row">{item.tags.slice(0, 3).map((tag) => <span key={tag}>#{tag}</span>)}</div>}<div className="content-meta">{item.publishAt ? <time dateTime={item.publishAt}>{localDate(item.publishAt, "M月d日 HH:mm")}</time> : <span>未排期</span>}{item.assetPath && <button onClick={() => void call("open_saved_file", { path: item.assetPath! }).catch((value) => setError(value as WorkbenchError))} aria-label="打开素材" title="打开素材"><Paperclip size={14} /></button>}</div>{["published", "review"].includes(item.status) && <button className="metric-line" onClick={() => showMetrics(item)}><BarChart3 size={14} /> {number(item.views, 0)} 浏览 · {number(item.likes, 0)} 赞</button>}<footer>{!["review", "archived"].includes(item.status) && <button onClick={() => void move(item)}>推进 <ChevronRight size={14} /></button>}{item.status !== "archived" && <button onClick={() => void archiveItem(item)} aria-label="归档内容" title="归档内容"><Archive size={14} />{item.status === "review" ? "完成复盘并归档" : null}</button>}<button className="danger" onClick={() => void remove(item)} aria-label="删除内容" title="删除内容"><Trash2 size={14} /></button></footer></Card>)}
+          {stageItems.length === 0 && <p className="kanban-empty">暂无内容</p>}
         </div></section>;
       })}
     </div></div></section>

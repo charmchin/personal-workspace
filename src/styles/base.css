@@ -9,13 +9,13 @@
   --surface-2: #f5f3ed;
   --surface-3: #eceae2;
   --text: #21342e;
-  --muted: #718078;
-  --faint: #9ba39e;
+  --muted: #56665e;
+  --faint: #616d66;
   --line: #dedfd7;
   --green: #254f43;
   --green-2: #3f7161;
   --green-soft: #e3ece7;
-  --amber: #b17b31;
+  --amber: #81541a;
   --amber-soft: #f4e9d5;
   --red: #a75348;
   --blue: #486b7b;
@@ -23,15 +23,17 @@
   --shadow: 0 16px 45px rgb(36 54 46 / 8%);
 }
 
+:root[data-resolved-theme="light"] { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-resolved-theme="light"]) {
+    color-scheme: dark;
     --bg: #151b19;
     --surface: #1d2522;
     --surface-2: #242d29;
     --surface-3: #303a35;
     --text: #edf1ed;
     --muted: #a4afa9;
-    --faint: #77827c;
+    --faint: #a0aca5;
     --line: #34413b;
     --green: #80b8a2;
     --green-2: #68a48e;
@@ -45,8 +47,9 @@
 }
 
 :root[data-resolved-theme="dark"] {
+  color-scheme: dark;
   --bg: #151b19; --surface: #1d2522; --surface-2: #242d29; --surface-3: #303a35;
-  --text: #edf1ed; --muted: #a4afa9; --faint: #77827c; --line: #34413b;
+  --text: #edf1ed; --muted: #a4afa9; --faint: #a0aca5; --line: #34413b;
   --green: #80b8a2; --green-2: #68a48e; --green-soft: #263d35;
   --amber: #d4a762; --amber-soft: #483a27; --red: #df897e; --blue: #86adbd;
   --shadow: 0 18px 50px rgb(0 0 0 / 24%);
@@ -69,7 +72,7 @@ h1 { letter-spacing: -.035em; }
 .subtle-delete, .card-delete, .round-check, .habit-check, .day-task {
   border: 0; cursor: pointer; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; font-weight: 650; }
+.button { flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; font-weight: 650; }
 .button-md { min-height: 38px; padding: 8px 14px; }
 .button-sm { min-height: 32px; padding: 6px 10px; font-size: 13px; }
 .button-primary { color: #fff; background: #2d5d4e; }
@@ -77,7 +80,7 @@ h1 { letter-spacing: -.035em; }
 .button-secondary { color: var(--text); background: var(--surface-3); }
 .button-ghost { color: var(--muted); background: transparent; }
 .button-danger { color: #fff; background: var(--red); }
-.icon-button { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.icon-button { flex: 0 0 auto; width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
 .icon-button:hover, .button-ghost:hover { color: var(--text); background: var(--surface-3); }
 
 .card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -107,6 +110,7 @@ dialog.modal { position: fixed; inset: 0; z-index: 50; width: 100vw; max-width: 
 dialog.modal:not([open]) { display: none; }
 dialog.modal::backdrop { background: rgb(13 25 21 / 44%); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .modal-panel { width: min(520px, 100%); max-height: min(760px, calc(100vh - 48px)); max-height: min(760px, calc(100dvh - 48px)); overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.modal-sm .modal-panel { width: min(420px, 100%); }
 .modal-lg .modal-panel { width: min(760px, 100%); }
 .modal-header, .modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 20px; }
 .modal-header { border-bottom: 1px solid var(--line); }
@@ -115,16 +119,21 @@ dialog.modal::backdrop { background: rgb(13 25 21 / 44%); backdrop-filter: blur(
 .modal-body { min-height: 0; padding: 20px; overflow: auto; overscroll-behavior: contain; }
 .modal-fields { border: 0; margin: 0; padding: 0; min-width: 0; width: 100%; }
 .modal-error { margin-bottom: 16px; }
-.modal-footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+.modal-footer { flex-wrap: wrap; justify-content: flex-end; border-top: 1px solid var(--line); }
 .error-banner, .notice-banner { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border-radius: 10px; font-size: 13px; }
 .error-banner { color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--surface)); }
 .notice-banner { color: var(--amber); background: var(--amber-soft); }
 .error-banner > div, .notice-banner > :not(button) { min-width: 0; }
 .error-banner button, .notice-banner button { margin-left: auto; color: currentColor; }
-.empty-state { min-height: 180px; display: grid; place-items: center; align-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--muted); }
-.empty-state.compact { min-height: 90px; }
-.empty-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: var(--green); background: var(--green-soft); }
+.empty-state { min-height: 142px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 20px 14px; text-align: center; color: var(--muted); }
+.empty-state > strong { color: var(--text); font-size: 14px; }
+.empty-state > p { max-width: 30em; margin: 0; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.empty-state > .button { margin-top: 5px; }
+.empty-state.compact { min-height: 110px; padding-block: 14px; }
+.empty-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; color: var(--green); background: var(--green-soft); }
 .loading-block { display: grid; gap: 9px; width: 100%; }
 .loading-block span { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--surface-3), var(--surface), var(--surface-3)); background-size: 220% 100%; animation: loading 1.3s linear infinite; }
 @keyframes loading { to { background-position: -220% 0; } }
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; transition-duration: .001ms !important; } }

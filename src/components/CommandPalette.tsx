@@ -35,7 +35,7 @@ export function CommandPalette({ open, onClose, navigate, quickAdd }: { open: bo
   return (
     <Modal open={open} onClose={onClose} title="全局搜索与命令" size="lg">
       <Command className="command-panel" label="全局命令">
-        <div className="command-input"><Search size={18} /><Command.Input autoFocus value={query} onValueChange={setQuery} placeholder="搜索任务、项目、内容或证券…" /></div>
+        <div className="command-input"><Search size={18} aria-hidden="true" /><Command.Input autoFocus aria-label="搜索记录或页面" value={query} onValueChange={setQuery} placeholder="搜索任务、项目、内容或证券…" /></div>
         <Command.List>
           <Command.Empty>没有找到匹配内容</Command.Empty>
           {!query && <Command.Group heading="快捷操作"><Command.Item onSelect={() => { quickAdd(); onClose(); }}>＋ 快速记录</Command.Item></Command.Group>}
