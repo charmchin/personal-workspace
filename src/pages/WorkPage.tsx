@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { endOfWeek, isWithinInterval, parseISO, startOfWeek } from "date-fns";
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, FileText, FolderKanban, Gauge, Paperclip, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, FileText, FolderKanban, Gauge, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Project, WorkLog, SearchResult, Task } from "../types";
 import { TaskEditor } from "../components/TaskEditor";
 import { call, WorkbenchError } from "../lib/api";
@@ -10,7 +10,7 @@ import { useSearchTarget } from "../lib/useSearchTarget";
 import { useMutation } from "../lib/useMutation";
 import { emptyProject, emptyTask, emptyWorkLog } from "../lib/defaults";
 import { localDate, number } from "../lib/format";
-import { Badge, Button, Card, EmptyState, ErrorBanner, Field, Input, Modal, SectionHeader, Select, Textarea } from "../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorBanner, Field, IconButton, Input, Modal, PageHeading, SectionHeader, Select, Textarea } from "../components/ui";
 
 export function WorkPage({ searchTarget }: { searchTarget?: SearchResult | null }) {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -54,15 +54,28 @@ export function WorkPage({ searchTarget }: { searchTarget?: SearchResult | null 
 
   return <div className="page work-page">
     {error && <ErrorBanner message={error.message} recovery={error.recovery} onDismiss={() => setError(null)} />}
-    <div className="page-heading"><div><span className="eyebrow">DOCUMENT THE WORK</span><h1>工作记录</h1><p>用结果、问题与下一步建立连续的项目记忆。</p></div><div className="heading-actions"><Button variant="secondary" onClick={() => setProjectDraft(emptyProject())}><FolderKanban size={16} />新建项目</Button><Button onClick={() => setLogDraft({ ...emptyWorkLog(), projectId: filterProject || null })}><Plus size={16} />记录工作</Button></div></div>
+    <PageHeading title="工作记录" description="按项目查看工作日志、耗时与下一步。" action={<><Button variant="secondary" onClick={() => setProjectDraft(emptyProject())}><FolderKanban size={16} />新建项目</Button><Button onClick={() => setLogDraft({ ...emptyWorkLog(), projectId: filterProject || null })}><Plus size={16} />记录工作</Button></>} />
     <div className="work-stats">
       <Card><span className="metric-icon green"><Clock3 size={19} /></span><div><small>本周记录时间</small><strong>{number(weekLogs.reduce((sum, log) => sum + log.minutes, 0) / 60, 1)} 小时</strong></div></Card>
       <Card><span className="metric-icon amber"><FileText size={19} /></span><div><small>本周日志</small><strong>{weekLogs.length} 篇</strong></div></Card>
       <Card><span className="metric-icon blue"><Gauge size={19} /></span><div><small>平均精力</small><strong>{weekLogs.length ? number(weekLogs.reduce((sum, log) => sum + log.energy, 0) / weekLogs.length, 1) : "—"} / 5</strong></div></Card>
     </div>
     <div className="work-layout">
-      <aside className="project-rail"><SectionHeader title="项目" action={<button onClick={() => setProjectDraft(emptyProject())}><Plus size={15} /></button>} /><button className={!filterProject ? "active" : ""} onClick={() => setFilterProject("")}><span className="project-color all" />全部记录<small>{logs.length}</small></button>{projects.map((project) => <button key={project.id} className={filterProject === project.id ? "active" : ""} onClick={() => setFilterProject(project.id)} onDoubleClick={() => setProjectDraft(project)}><span className="project-color" style={{ background: project.color }} />{project.name}<small>{logs.filter((log) => log.projectId === project.id).length}</small></button>)}</aside>
-      <section className="log-timeline module-section"><SectionHeader title={filterProject ? projects.find((project) => project.id === filterProject)?.name ?? "项目记录" : "最近记录"} description="按日期倒序排列，双击项目可编辑。" />{visibleLogs.length ? visibleLogs.slice(0, logLimit).map((log) => <Card key={log.id} className="work-log-card"><div className="log-date"><strong>{localDate(log.logDate, "dd")}</strong><span>{localDate(log.logDate, "M月")}</span></div><div className="log-body"><div className="log-title-row"><button onClick={() => setLogDraft(log)}><h3>{log.title}</h3></button><div><Badge tone="neutral">{log.minutes} 分钟</Badge><Badge tone={log.energy >= 4 ? "green" : log.energy <= 2 ? "red" : "amber"}>精力 {log.energy}/5</Badge></div></div><div className="log-structured"><div><span><CheckCircle2 size={15} />完成</span><p>{log.completed || "未填写"}</p></div><div><span><AlertTriangle size={15} />问题</span><p>{log.blockers || "暂无阻塞"}</p></div><div><span><ArrowRight size={15} />下一步</span><p>{log.nextSteps || "未填写"}</p></div></div>{log.markdown && <pre className="markdown-preview">{log.markdown}</pre>}<footer>{log.attachmentPath && <button onClick={() => void call("open_saved_file", { path: log.attachmentPath! }).catch((value) => setError(value as WorkbenchError))}><Paperclip size={14} />打开附件</button>}<button disabled={busy} onClick={() => prepareTask(log)}>{log.taskId ? "查看关联任务" : "创建待办任务"}</button><button className="danger" onClick={() => void removeLog(log)}><Trash2 size={14} />删除</button></footer></div></Card>) : <EmptyState title="还没有工作记录" detail="完成一段工作后，写下结果、问题与下一步。" action={<Button onClick={() => setLogDraft({ ...emptyWorkLog(), projectId: filterProject || null })}>写第一条记录</Button>} />}</section>
+      <aside className="project-rail">
+        <SectionHeader title="项目" />
+        <button className={!filterProject ? "active" : ""} aria-pressed={!filterProject} onClick={() => setFilterProject("")}>
+          <span className="project-color all" /><span className="project-name">全部记录</span><small>{logs.length}</small>
+        </button>
+        {projects.map((project) => (
+          <div className="project-row" key={project.id}>
+            <button className={filterProject === project.id ? "active" : ""} aria-pressed={filterProject === project.id} onClick={() => setFilterProject(project.id)} onDoubleClick={() => setProjectDraft(project)}>
+              <span className="project-color" style={{ background: project.color }} /><span className="project-name" title={project.name}>{project.name}</span><small>{logs.filter((log) => log.projectId === project.id).length}</small>
+            </button>
+            <IconButton label={`编辑项目 ${project.name}`} onClick={() => setProjectDraft(project)}><Pencil size={14} /></IconButton>
+          </div>
+        ))}
+      </aside>
+      <section className="log-timeline module-section"><SectionHeader title={filterProject ? projects.find((project) => project.id === filterProject)?.name ?? "项目记录" : "最近记录"} description="按日期倒序排列。" />{visibleLogs.length ? visibleLogs.slice(0, logLimit).map((log) => <Card key={log.id} className="work-log-card"><div className="log-date"><strong>{localDate(log.logDate, "dd")}</strong><span>{localDate(log.logDate, "M月")}</span></div><div className="log-body"><div className="log-title-row"><button onClick={() => setLogDraft(log)}><h3>{log.title}</h3></button><div><Badge tone="neutral">{log.minutes} 分钟</Badge><Badge tone={log.energy >= 4 ? "green" : log.energy <= 2 ? "red" : "amber"}>精力 {log.energy}/5</Badge></div></div><div className="log-structured"><div><span><CheckCircle2 size={15} />完成</span><p>{log.completed || "未填写"}</p></div><div><span><AlertTriangle size={15} />问题</span><p>{log.blockers || "暂无阻塞"}</p></div><div><span><ArrowRight size={15} />下一步</span><p>{log.nextSteps || "未填写"}</p></div></div>{log.markdown && <pre className="markdown-preview">{log.markdown}</pre>}<footer>{log.attachmentPath && <button onClick={() => void call("open_saved_file", { path: log.attachmentPath! }).catch((value) => setError(value as WorkbenchError))}><Paperclip size={14} />打开附件</button>}<button disabled={busy} onClick={() => prepareTask(log)}>{log.taskId ? "查看关联任务" : "创建待办任务"}</button><button className="danger" onClick={() => void removeLog(log)}><Trash2 size={14} />删除</button></footer></div></Card>) : <EmptyState title="还没有工作记录" detail="完成一段工作后，写下结果、问题与下一步。" action={<Button onClick={() => setLogDraft({ ...emptyWorkLog(), projectId: filterProject || null })}>写第一条记录</Button>} />}</section>
     </div>
 
     <TaskEditor task={taskDraft} onClose={() => setTaskDraft(null)} onChanged={taskChanged} description={taskDraft?.id ? "编辑关联任务不会自动改写工作记录。" : "基于已保存的工作记录创建待办；原记录保留，保存时同时建立关联。"} save={taskDraft?.id ? undefined : (task) => call<Task>("create_task_from_work_log", { logId: taskSource, task })} />

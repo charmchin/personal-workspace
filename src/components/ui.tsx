@@ -85,8 +85,12 @@ export function Progress({ value, label }: { value: number; label?: string }) {
   return <div className="progress-wrap" aria-label={label} aria-valuenow={bounded} role="progressbar"><div className="progress-track"><span style={{ width: `${bounded}%` }} /></div>{label && <small>{label}</small>}</div>;
 }
 
-export function SectionHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
-  return <div className="section-header"><div>{eyebrow && <span className="eyebrow">{eyebrow}</span>}<h2>{title}</h2>{description && <p>{description}</p>}</div>{action && <div className="section-actions">{action}</div>}</div>;
+export function PageHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return <header className="page-heading"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className="heading-actions">{action}</div>}</header>;
+}
+
+export function SectionHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return <div className="section-header"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action && <div className="section-actions">{action}</div>}</div>;
 }
 
 export function LoadingBlock({ rows = 3 }: { rows?: number }) {

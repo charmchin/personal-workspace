@@ -7,7 +7,6 @@ import {
   FileClock,
   LayoutDashboard,
   LockKeyhole,
-  Menu,
   NotebookPen,
   Plus,
   Search,
@@ -44,7 +43,7 @@ export function Shell({ page, setPage, collapsed, setCollapsed, children, onOpen
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       <aside className="sidebar">
-        <div className="brand"><div className="brand-mark">台</div>{!collapsed && <div><strong>个人工作台</strong><span>LOCAL · PRIVATE</span></div>}</div>
+        <div className="brand" aria-label="个人工作台"><div className="brand-mark">台</div>{!collapsed && <div><strong>个人工作台</strong><span>仅保存在本机</span></div>}</div>
         <button className="quick-add-sidebar" onClick={onQuickAdd} aria-label="快速记录" title="快速记录"><Plus size={17} />{!collapsed && <span>快速记录</span>}</button>
         <nav aria-label="主导航">
           {navigation.map((item) => {
@@ -54,14 +53,14 @@ export function Shell({ page, setPage, collapsed, setCollapsed, children, onOpen
         </nav>
         <div className="sidebar-footer">
           <button onClick={onLock} aria-label="立即锁定" title="立即锁定"><LockKeyhole size={17} /><span>立即锁定</span></button>
-          <button onClick={() => setCollapsed(!collapsed)} aria-label="切换侧栏" title="切换侧栏">{collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}<span>切换侧栏</span></button>
+          <button className="sidebar-toggle" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label="切换侧栏" title={collapsed ? "展开侧栏" : "收起侧栏"}>{collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}<span>{collapsed ? "展开侧栏" : "收起侧栏"}</span></button>
         </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <div className="topbar-title"><IconButton label="展开菜单" className="mobile-menu" onClick={() => setCollapsed(!collapsed)}><Menu size={19} /></IconButton><CurrentIcon size={19} /><strong>{current.label}</strong></div>
+          <div className="topbar-title"><CurrentIcon size={19} /><strong>{current.label}</strong></div>
           <div className="topbar-actions">
-            <button className="command-trigger" onClick={onOpenCommand}><Search size={16} /><span>搜索或执行命令</span><kbd>⌘ K</kbd></button>
+            <button className="command-trigger" onClick={onOpenCommand} aria-label="搜索记录与页面" aria-keyshortcuts="Meta+K Control+K"><Search size={16} /><span>搜索记录与页面</span><kbd aria-hidden="true">⌘ K</kbd></button>
             <IconButton label="快速记录" onClick={onQuickAdd}><Plus size={19} /></IconButton>
           </div>
         </header>

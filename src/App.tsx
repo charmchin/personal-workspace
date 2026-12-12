@@ -207,9 +207,8 @@ function App() {
 
   if (!status.unlocked) {
     return <div className="lock-screen">
-      <div className="lock-ambient one" /><div className="lock-ambient two" />
       <section className="lock-panel">
-        <div className="lock-brand"><span><Leaf size={25} /></span><div><strong>个人工作台</strong><small>LOCAL · PRIVATE</small></div></div>
+        <div className="lock-brand"><span className="brand-mark">台</span><div><strong>个人工作台</strong><small>仅保存在本机</small></div></div>
         <div className="lock-hero-icon"><Fingerprint size={40} /></div>
         <h1>{status.initialized ? "欢迎回来" : "建立你的本地工作台"}</h1>
         <p>{status.initialized ? (status.keychainMode === "userPresence" ? "使用 Touch ID 或系统密码读取钥匙串密钥。" : status.keychainMode === "passphrase" ? "输入工作台口令以解密本机数据库密钥。" : "从当前用户的 macOS 登录钥匙串读取数据库密钥。") : "首次解锁将生成 256 位密钥，并优先把它存入本机 macOS 钥匙串。"}</p>

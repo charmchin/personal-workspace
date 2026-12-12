@@ -8,7 +8,7 @@ import { useMutation } from "../lib/useMutation";
 import { emptyContent, emptyLearning, emptyTask, emptyWorkLog } from "../lib/defaults";
 import { localDate, money } from "../lib/format";
 import { useLocalDay } from "../lib/useLocalDay";
-import { Button, Card, EmptyState, ErrorBanner, Field, Input, LoadingBlock, Modal, SectionHeader, Textarea } from "../components/ui";
+import { Button, Card, EmptyState, ErrorBanner, Field, Input, LoadingBlock, Modal, PageHeading, SectionHeader, Textarea } from "../components/ui";
 
 const captureSchema = z.object({ title: z.string().trim().min(1, "请输入标题").max(240, "标题过长") });
 type CaptureKind = "task" | "content" | "worklog" | "learning";
@@ -60,40 +60,38 @@ export function TodayPage({ quickOpen, closeQuick, navigate, settings, onSetting
   }
 
   if (!dashboard && !error) return <LoadingBlock rows={7} />;
+  const nextEvent = dashboard?.nextEvent;
   const pending = dashboard?.tasks.filter((t) => t.status !== "done") ?? [];
   const completed = dashboard?.tasks.filter((t) => t.status === "done") ?? [];
   const pendingCount = dashboard?.pendingTaskCount ?? pending.length;
   const completedCount = dashboard?.completedTaskCount ?? completed.length;
-  function taskRows(tasks: Task[], focus: boolean) {
-    return <div className="task-list">{tasks.map((task, index) => <div className={`task-row ${task.status === "done" ? "is-complete" : ""}`} key={task.id}>
+  function taskRows(tasks: Task[]) {
+    return <div className="task-list">{tasks.map((task) => <div className={`task-row ${task.status === "done" ? "is-complete" : ""}`} key={task.id}>
       <label className="task-checkbox"><input type="checkbox" aria-label={`${task.status === "done" ? "取消完成" : "完成任务"} ${task.title}`} disabled={saving} checked={task.status === "done"} onChange={(e) => void toggleTask(task.id, e.currentTarget.checked)} /><span className="custom-check"><Check size={13} /></span></label>
-      <button className="task-details" disabled={saving} onClick={() => setTaskDraft(task)} aria-label={`编辑任务 ${task.title}`}><strong>{focus && index < 3 && <span className="focus-number">0{index + 1}</span>}<span className="task-title">{task.title}</span></strong><small>{task.status === "done" ? "已完成" : task.status === "doing" ? "进行中" : task.dueDate ? `截止 ${localDate(task.dueDate, "M月d日")}` : "没有截止日期"}</small></button>
+      <button className="task-details" disabled={saving} onClick={() => setTaskDraft(task)} aria-label={`编辑任务 ${task.title}`}><strong className="task-title">{task.title}</strong><small>{task.status === "done" ? "已完成" : task.status === "doing" ? "进行中" : task.dueDate ? `截止 ${localDate(task.dueDate, "M月d日")}` : "没有截止日期"}</small></button>
       <TaskPriority priority={task.priority} />
     </div>)}</div>;
   }
   return (
     <div className="page today-page">
       {error && <ErrorBanner message={error.message} recovery={error.recovery} onDismiss={() => setError(null)} />}
-      <div className="today-heading">
-        <div><span className="eyebrow">TODAY · {localDate(date, "yyyy.MM.dd")}</span><h1>{localDate(date, "EEEE")}，把重要的事向前推一点</h1><p>先完成最关键的三件事，再处理其余输入。</p></div>
-        <Button onClick={() => document.dispatchEvent(new CustomEvent("workbench:quick-add"))}><Plus size={17} />快速记录</Button>
-      </div>
+      <PageHeading title={localDate(date, "M月d日 EEEE")} description={localDate(date, "yyyy年 · 上海时间")} />
       {dashboard && <>
         <section className="today-grid">
-          <Card className="focus-card span-2">
-            <SectionHeader eyebrow="FOCUS" title="今日重点" description={`待办 ${pendingCount} 项 · 今日完成 ${completedCount} 项`} action={<Button variant="ghost" size="sm" onClick={() => navigate("schedule")}>查看日程 <ArrowRight size={14} /></Button>} />
+          <Card className="focus-card">
+            <SectionHeader title="今日重点" description={`待办 ${pendingCount} 项 · 今日完成 ${completedCount} 项`} action={<Button variant="ghost" size="sm" onClick={() => navigate("schedule")}>查看日程 <ArrowRight size={14} /></Button>} />
             <p className="focus-hint">显示到期、逾期、未设截止日期及计划今天开始的任务；工作记录不自动变成任务。</p>
-            {pending.length ? taskRows(pending, true) : <EmptyState compact title="今天还没有待办任务" detail="记录一件最值得完成的事。" action={<Button size="sm" onClick={() => document.dispatchEvent(new CustomEvent("workbench:quick-add"))}>添加任务</Button>} />}
+            {pending.length ? taskRows(pending) : <EmptyState compact title="今天还没有待办任务" detail="记录一件最值得完成的事。" action={<Button size="sm" onClick={() => document.dispatchEvent(new CustomEvent("workbench:quick-add"))}>添加任务</Button>} />}
             {pendingCount > pending.length && <button className="text-link" onClick={() => navigate("schedule")}>还有 {pendingCount - pending.length} 项待办，查看全部 →</button>}
-            {completed.length > 0 && <div className="completed-task-section"><h3>今日已完成</h3>{taskRows(completed, false)}{completedCount > completed.length && <button className="text-link" onClick={() => navigate("schedule", { id: "done", kind: "task-list", title: "已完成任务", subtitle: "" })}>还有 {completedCount - completed.length} 项已完成，查看日程 →</button>}</div>}
+            {completed.length > 0 && <div className="completed-task-section"><h3>今日已完成</h3>{taskRows(completed)}{completedCount > completed.length && <button className="text-link" onClick={() => navigate("schedule", { id: "done", kind: "task-list", title: "已完成任务", subtitle: "" })}>还有 {completedCount - completed.length} 项已完成，查看日程 →</button>}</div>}
           </Card>
           <Card className="next-card">
             <div className="metric-icon amber"><CalendarClock size={20} /></div><span className="card-kicker">下一项日程</span>
-            {dashboard.nextEvent ? <><h3>{dashboard.nextEvent.title}</h3><p className="big-time">{localDate(dashboard.nextEvent.startAt, "HH:mm")}</p><small>{localDate(dashboard.nextEvent.startAt)}</small></> : <><h3>日程留白</h3><p className="muted">今天暂时没有安排</p></>}
+            {nextEvent ? <><button className="next-event-link" onClick={() => navigate("schedule", { id: nextEvent.id, kind: "calendar", title: nextEvent.title, subtitle: "" })}>{nextEvent.title}<ArrowRight size={15} /></button><p className="big-time">{nextEvent.allDay ? "全天" : localDate(nextEvent.startAt, "HH:mm")}</p><small>{localDate(nextEvent.startAt, "M月d日 EEEE")}</small></> : <><h3>暂无后续日程</h3><Button size="sm" variant="ghost" onClick={() => navigate("schedule")}>打开日历 <ArrowRight size={14} /></Button></>}
           </Card>
           <Card className="portfolio-card">
             <div className="card-top"><div className="metric-icon green"><CircleDollarSign size={20} /></div><button className="inline-icon" onClick={() => void toggleAmountVisibility()} aria-label={settings.amountsHidden ? "显示金额" : "隐藏金额"}>{settings.amountsHidden ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-            <span className="card-kicker">投资组合</span><h3 className="money-value">{dashboard.portfolioError ? "暂不可用" : money(dashboard.portfolio.totalMarketValue, settings.amountsHidden)}</h3><p className={Number(dashboard.portfolio.unrealizedGain) >= 0 ? "gain" : "loss"}>{dashboard.portfolioError ?? (dashboard.portfolio.valuationComplete === false ? "价格不完整，仅展示已知市值小计" : `未实现 ${money(dashboard.portfolio.unrealizedGain, settings.amountsHidden)}`)}</p><small>{dashboard.portfolio.updatedAt ? `数据更新至 ${dashboard.portfolio.updatedAt}` : "尚未录入持仓"}</small>
+            <span className="card-kicker">投资组合</span><h3 className="money-value">{dashboard.portfolioError ? "暂不可用" : money(dashboard.portfolio.totalMarketValue, settings.amountsHidden)}</h3><p className={Number(dashboard.portfolio.unrealizedGain) >= 0 ? "gain" : "loss"}>{dashboard.portfolioError ?? (dashboard.portfolio.valuationComplete === false ? "价格不完整，仅展示已知市值小计" : `未实现 ${money(dashboard.portfolio.unrealizedGain, settings.amountsHidden)}`)}</p><small>{dashboard.portfolio.updatedAt ? `更新于 ${localDate(dashboard.portfolio.updatedAt, "M月d日 HH:mm")}` : "尚未录入持仓"}</small>
           </Card>
         </section>
 
